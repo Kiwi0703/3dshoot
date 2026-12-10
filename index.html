@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101715">
-  <title>靶場零號 | RANGE 01</title>
+  <meta name="theme-color" content="#c7d7d8">
+  <title>屍潮警戒 | LAST STAND</title>
   <style>
     :root {
       color-scheme: dark;
       --ink: #e8eee5;
-      --muted: #9aa8a0;
+      --muted: #aaa69b;
       --acid: #d7ff51;
       --coral: #ff6a4b;
-      --panel: rgba(15, 23, 21, .88);
+      --panel: rgba(25, 23, 19, .9);
       --line: rgba(225, 238, 226, .22);
     }
 
@@ -23,7 +23,7 @@
       height: 100%;
       margin: 0;
       overflow: hidden;
-      background: #101715;
+      background: #34312b;
       color: var(--ink);
       font-family: Bahnschrift, "Franklin Gothic Medium", sans-serif;
       letter-spacing: 0;
@@ -46,7 +46,7 @@
       z-index: 1;
       pointer-events: none;
       opacity: .14;
-      background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(210, 230, 215, .035) 4px);
+      background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(220, 210, 190, .035) 4px);
       mix-blend-mode: screen;
     }
 
@@ -127,6 +127,17 @@
     }
 
     .score-block .micro { margin-top: 6px; }
+    .ammo-readout { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; margin-top: 7px; }
+    .ammo-readout strong { color: var(--ink); font-size: 19px; font-variant-numeric: tabular-nums; }
+    .ammo-readout .micro { margin: 0; }
+    .ammo-readout.empty strong { color: var(--coral); }
+    .weapon-label { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; font-weight: 700; }
+
+    .health-readout { display: flex; align-items: center; gap: 9px; margin-top: 11px; }
+    .health-track { width: 108px; height: 5px; overflow: hidden; background: rgba(232, 238, 229, .2); }
+    .health-fill { width: 100%; height: 100%; background: var(--acid); transition: width .2s, background .2s; }
+    .health-fill.low { background: var(--coral); }
+    .health-value { color: var(--ink); font-size: 10px; font-variant-numeric: tabular-nums; }
 
     .crosshair {
       position: absolute;
@@ -318,6 +329,19 @@
       pointer-events: auto;
     }
 
+    .action-controls { display: flex; align-items: end; gap: 8px; pointer-events: auto; }
+    .swap-button {
+      width: 58px;
+      height: 58px;
+      border: 1px solid rgba(232, 238, 229, .48);
+      background: rgba(15, 23, 21, .76);
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 800;
+      touch-action: none;
+      user-select: none;
+    }
+
     @media (max-width: 700px) {
       .topbar { top: max(15px, env(safe-area-inset-top)); left: 16px; right: 16px; }
       .brand-name { font-size: 13px; }
@@ -325,6 +349,8 @@
       .timer { min-width: 76px; padding: 8px 11px; }
       .timer strong { font-size: 24px; }
       .score-value { font-size: 27px; }
+      .health-readout { margin-top: 8px; }
+      .health-track { width: 78px; }
       .bottomline { right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); left: 16px; }
       .control-readout { display: none; }
       .screen { padding: 24px; }
@@ -344,18 +370,29 @@
   </style>
 </head>
 <body>
-  <main id="game" aria-label="靶場零號 3D 射擊遊戲">
-    <canvas id="world" aria-label="3D 靶場"></canvas>
+  <main id="game" aria-label="高雄駁二藝術特區 3D 殭屍生存射擊遊戲">
+    <canvas id="world" aria-label="駁二港岸微縮城市戰場"></canvas>
     <div class="grain" aria-hidden="true"></div>
 
     <section class="hud" id="hud" aria-label="遊戲狀態">
       <header class="topbar">
         <div class="brand">
-          <span class="eyebrow">TRAINING SIMULATION / 01</span>
-          <span class="brand-name"><span class="brand-mark"></span>靶場零號</span>
+          <span class="eyebrow">OUTBREAK / PIER-2</span>
+          <span class="brand-name"><span class="brand-mark"></span>屍潮警戒</span>
+          <div class="health-readout" aria-label="生命值">
+            <span class="micro">生命</span>
+            <div class="health-track"><div class="health-fill" id="health-fill"></div></div>
+            <span class="health-value" id="health-value">100%</span>
+          </div>
         </div>
-        <div class="timer" id="timer-box"><strong id="timer">45</strong><span class="metric-label">剩餘秒數</span></div>
-        <div class="score-block"><span class="metric-label">得分</span><strong class="score-value" id="score">0000</strong><span class="micro" id="hits">命中 0</span></div>
+        <div class="timer" id="timer-box"><strong id="timer">45</strong><span class="metric-label">生還秒數</span></div>
+        <div class="score-block">
+          <span class="metric-label">擊殺</span>
+          <strong class="score-value" id="score">00</strong>
+          <span class="micro" id="wave">第 1 波</span>
+          <span class="weapon-label" id="weapon-label">手槍 · 1</span>
+          <div class="ammo-readout"><span class="metric-label">彈藥</span><strong id="ammo">36</strong><span class="micro">發</span></div>
+        </div>
       </header>
       <div class="crosshair" id="crosshair" aria-hidden="true"></div>
       <span class="shot-callout" id="callout" aria-live="polite"></span>
@@ -365,25 +402,30 @@
             <div class="key-cluster" aria-hidden="true"><span class="empty"></span><span>W</span><span class="empty"></span><span>A</span><span>S</span><span>D</span></div>
             <span class="micro">移動</span>
           </div>
-          <div class="readout-group"><span class="mouse-icon" aria-hidden="true"></span><span class="micro">瞄準 / 射擊</span></div>
+          <div class="readout-group"><span class="mouse-icon" aria-hidden="true"></span><span class="micro">瞄準 / 按住連射</span></div>
+          <div class="readout-group"><span class="micro">1 / 2 / 3 換槍</span></div>
         </div>
-        <div class="range-status"><span class="status-dot"></span><span id="range-status">訓練場連線正常</span></div>
+        <div class="range-status"><span class="status-dot"></span><span id="range-status">屍群接近中</span></div>
       </footer>
     </section>
 
     <section class="screen" id="screen" aria-labelledby="screen-title">
       <div class="screen-content">
         <div class="screen-copy">
-          <span class="eyebrow" id="screen-kicker">FIELD TEST / 001</span>
-          <h1 id="screen-title">靶場<br>零號</h1>
-          <p id="screen-description">45 秒內命中 10 個目標。準備好就進場。</p>
-          <button class="start-button" id="start-button" type="button"><span id="button-label">開始訓練</span><span class="arrow" aria-hidden="true">↗</span></button>
+          <span class="eyebrow" id="screen-kicker">OUTBREAK / LAST STAND</span>
+          <h1 id="screen-title">屍潮<br>警戒</h1>
+          <p id="screen-description">在高雄駁二港岸倉庫間善用掩體，撐過 45 秒屍潮。按住射擊連發，別讓殭屍靠近。</p>
+          <button class="start-button" id="start-button" type="button" disabled><span id="button-label">載入殭屍中…</span><span class="arrow" aria-hidden="true">↗</span></button>
         </div>
-        <aside class="briefing" aria-label="訓練資訊">
-          <div class="micro">MISSION PARAMETERS</div>
-          <div class="brief-row"><span>時限</span><strong>00:45</strong></div>
-          <div class="brief-row"><span>通過標準</span><strong>1,000 分</strong></div>
-          <div class="brief-row"><span>單次命中</span><strong>+100</strong></div>
+        <aside class="briefing" aria-label="生存任務資訊">
+          <div class="micro">生存任務</div>
+          <div class="brief-row"><span>生存時間</span><strong>00:45</strong></div>
+          <div class="brief-row"><span>威脅</span><strong>持續逼近的屍群</strong></div>
+          <div class="brief-row"><span>地形</span><strong>紅磚倉庫、港岸與高台</strong></div>
+          <div class="brief-row"><span>補給</span><strong>拾取地面彈藥箱</strong></div>
+          <div class="brief-row"><span>擊殺掉落</span><strong>彈藥 65% · 槍械 15%</strong></div>
+          <div class="brief-row"><span>武器</span><strong>手槍、霰彈槍、突擊步槍</strong></div>
+          <div class="brief-row"><span>目標</span><strong>生存並擊退殭屍</strong></div>
         </aside>
       </div>
     </section>
@@ -395,12 +437,27 @@
         <button class="touch-key" data-key="KeyS" aria-label="向後">↓</button>
         <button class="touch-key" data-key="KeyD" aria-label="向右">→</button>
       </div>
-      <button class="fire-button" id="fire-button" aria-label="射擊">FIRE</button>
+      <div class="action-controls">
+        <button class="swap-button" id="swap-button" aria-label="切換武器">換槍</button>
+        <button class="fire-button" id="fire-button" aria-label="按住連續射擊">FIRE</button>
+      </div>
     </div>
   </main>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+      }
+    }
+  </script>
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+    import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/GLTFLoader.js';
+    import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/utils/SkeletonUtils.js';
+    import { EffectComposer } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/postprocessing/RenderPass.js';
+    import { BokehPass } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/postprocessing/BokehPass.js';
 
     const canvas = document.querySelector('#world');
     const hud = document.querySelector('#hud');
@@ -413,21 +470,27 @@
     const timerText = document.querySelector('#timer');
     const timerBox = document.querySelector('#timer-box');
     const scoreText = document.querySelector('#score');
-    const hitsText = document.querySelector('#hits');
+    const waveText = document.querySelector('#wave');
+    const ammoText = document.querySelector('#ammo');
+    const ammoReadout = document.querySelector('.ammo-readout');
+    const weaponLabel = document.querySelector('#weapon-label');
+    const healthFill = document.querySelector('#health-fill');
+    const healthValue = document.querySelector('#health-value');
     const crosshair = document.querySelector('#crosshair');
     const callout = document.querySelector('#callout');
     const rangeStatus = document.querySelector('#range-status');
     const fireButton = document.querySelector('#fire-button');
+    const swapButton = document.querySelector('#swap-button');
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#101715');
-    scene.fog = new THREE.Fog('#101715', 18, 46);
+    scene.background = new THREE.Color('#c7d7d8');
+    scene.fog = new THREE.Fog('#c7d7d8', 54, 118);
 
     const camera = new THREE.PerspectiveCamera(76, window.innerWidth / window.innerHeight, 0.1, 100);
-    camera.position.set(0, 1.7, 7);
+    camera.position.set(0, 1.7, 17);
     camera.rotation.order = 'YXZ';
     scene.add(camera);
-    const viewLight = new THREE.PointLight('#dce8c9', 2.8, 4, 2);
+    const viewLight = new THREE.PointLight('#fff0d4', 1.2, 4, 2);
     viewLight.position.set(0, .45, .35);
     camera.add(viewLight);
 
@@ -436,18 +499,40 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.2;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    scene.add(new THREE.HemisphereLight('#d4e5cf', '#15201d', 2.1));
-    const keyLight = new THREE.DirectionalLight('#e7efcf', 2.8);
-    keyLight.position.set(-5, 10, 4);
+    scene.add(new THREE.HemisphereLight('#e4f2ff', '#7b7869', 2.1));
+    const keyLight = new THREE.DirectionalLight('#fff0d7', 3.1);
+    keyLight.position.set(-28, 42, 30);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.left = -48;
+    keyLight.shadow.camera.right = 48;
+    keyLight.shadow.camera.top = 48;
+    keyLight.shadow.camera.bottom = -48;
+    keyLight.shadow.bias = -.0004;
+    keyLight.shadow.camera.updateProjectionMatrix();
     scene.add(keyLight);
-    const backLight = new THREE.PointLight('#ff704f', 38, 22, 2);
-    backLight.position.set(0, 5, -10);
-    scene.add(backLight);
+
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const tiltShift = new BokehPass(scene, camera, {
+      focus: 16,
+      aperture: .00004,
+      maxblur: .002
+    });
+    composer.addPass(tiltShift);
 
     const solidMaterial = (color, roughness = .8, metalness = .08) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const weapon = new THREE.Group();
+    const pistolView = new THREE.Group();
+    const shotgunView = new THREE.Group();
+    const rifleView = new THREE.Group();
+    weapon.add(pistolView, shotgunView, rifleView);
+    shotgunView.visible = false;
+    rifleView.visible = false;
     const weaponBase = new THREE.Vector3(.31, -.32, -.66);
     const weaponBody = solidMaterial('#4b5845', .38, .62);
     const weaponDark = solidMaterial('#242d26', .46, .5);
@@ -458,7 +543,7 @@
       const part = new THREE.Mesh(geometry, material);
       part.position.set(x, y, z);
       part.rotation.set(...rotation);
-      weapon.add(part);
+      pistolView.add(part);
       return part;
     }
 
@@ -475,6 +560,23 @@
     weaponPart(new THREE.BoxGeometry(.15, .14, .28), sleeve, .15, -.22, .25, [0, .38, .08]);
     weaponPart(new THREE.BoxGeometry(.12, .1, .12), glove, .04, -.11, .065, [-.12, .1, -.08]);
 
+    function weaponViewPart(view, geometry, material, x, y, z, rotation = [0, 0, 0]) {
+      const part = new THREE.Mesh(geometry, material);
+      part.position.set(x, y, z);
+      part.rotation.set(...rotation);
+      view.add(part);
+    }
+
+    weaponViewPart(shotgunView, new THREE.BoxGeometry(.17, .15, .42), weaponBody, 0, 0, -.12);
+    weaponViewPart(shotgunView, new THREE.CylinderGeometry(.032, .032, .75, 10), weaponDark, 0, .04, -.63, [Math.PI / 2, 0, 0]);
+    weaponViewPart(shotgunView, new THREE.BoxGeometry(.16, .08, .3), sleeve, 0, -.07, -.5);
+    weaponViewPart(shotgunView, new THREE.BoxGeometry(.14, .13, .32), weaponBody, 0, -.01, .25);
+    weaponViewPart(rifleView, new THREE.BoxGeometry(.18, .16, .4), weaponBody, 0, 0, -.08);
+    weaponViewPart(rifleView, new THREE.CylinderGeometry(.028, .028, .66, 10), weaponDark, 0, .04, -.58, [Math.PI / 2, 0, 0]);
+    weaponViewPart(rifleView, new THREE.BoxGeometry(.1, .22, .13), weaponDark, 0, -.16, -.02);
+    weaponViewPart(rifleView, new THREE.BoxGeometry(.13, .13, .31), sleeve, 0, -.01, .27);
+    weaponViewPart(rifleView, new THREE.BoxGeometry(.12, .06, .16), weaponDark, 0, .14, -.13);
+
     const muzzleFlash = new THREE.Mesh(
       new THREE.SphereGeometry(.075, 8, 6),
       new THREE.MeshBasicMaterial({ color: '#ffd36b', toneMapped: false })
@@ -485,95 +587,720 @@
     camera.add(weapon);
     weapon.position.copy(weaponBase);
 
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), solidMaterial('#26322b', .95, .02));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = 0;
-    scene.add(floor);
+    const mapSolidObjects = [];
+    const MAP_GRID_MIN = -42;
+    const MAP_GRID_CELL_SIZE = .5;
+    const MAP_GRID_SIZE = 168;
+    const MAP_GRID_PADDING_CELLS = 2;
+    const mapGrid = Array.from({ length: MAP_GRID_SIZE }, () => new Uint8Array(MAP_GRID_SIZE));
 
-    const grid = new THREE.GridHelper(40, 40, '#7b8d70', '#46564a');
-    grid.position.y = .018;
-    grid.material.transparent = true;
-    grid.material.opacity = .24;
-    scene.add(grid);
+    function gridCellRange(minX, minZ, maxX, maxZ, paddingCells = 0) {
+      const minColumn = Math.floor((minX - MAP_GRID_MIN) / MAP_GRID_CELL_SIZE) - paddingCells;
+      const maxColumn = Math.floor((maxX - MAP_GRID_MIN - 1e-9) / MAP_GRID_CELL_SIZE) + paddingCells;
+      const minRow = Math.floor((minZ - MAP_GRID_MIN) / MAP_GRID_CELL_SIZE) - paddingCells;
+      const maxRow = Math.floor((maxZ - MAP_GRID_MIN - 1e-9) / MAP_GRID_CELL_SIZE) + paddingCells;
+      if (minColumn < 0 || minRow < 0 || maxColumn >= MAP_GRID_SIZE || maxRow >= MAP_GRID_SIZE) return null;
+      return { minColumn, maxColumn, minRow, maxRow };
+    }
+
+    function markGridArea(minX, minZ, maxX, maxZ, state) {
+      const range = gridCellRange(minX, minZ, maxX, maxZ);
+      if (!range) throw new RangeError('Grid area is outside the map');
+      for (let row = range.minRow; row <= range.maxRow; row++) {
+        for (let column = range.minColumn; column <= range.maxColumn; column++) {
+          if (mapGrid[row][column] === 0 || state === 1) mapGrid[row][column] = state;
+        }
+      }
+    }
+
+    function gridIndexAt(x, z) {
+      const column = Math.floor((x - MAP_GRID_MIN) / MAP_GRID_CELL_SIZE);
+      const row = Math.floor((z - MAP_GRID_MIN) / MAP_GRID_CELL_SIZE);
+      return column < 0 || row < 0 || column >= MAP_GRID_SIZE || row >= MAP_GRID_SIZE
+        ? -1
+        : row * MAP_GRID_SIZE + column;
+    }
+
+    function gridCellCenter(index) {
+      const row = Math.floor(index / MAP_GRID_SIZE);
+      const column = index % MAP_GRID_SIZE;
+      return {
+        x: MAP_GRID_MIN + (column + .5) * MAP_GRID_CELL_SIZE,
+        z: MAP_GRID_MIN + (row + .5) * MAP_GRID_CELL_SIZE
+      };
+    }
+
+    function isGridAreaWalkable(x, z, radius = 0) {
+      const range = gridCellRange(x - radius, z - radius, x + radius, z + radius);
+      if (!range) return false;
+      for (let row = range.minRow; row <= range.maxRow; row++) {
+        for (let column = range.minColumn; column <= range.maxColumn; column++) {
+          if (mapGrid[row][column] === 1) return false;
+        }
+      }
+      return true;
+    }
+
+    function gridIsConnected() {
+      const start = gridIndexAt(0, 17);
+      if (start < 0 || mapGrid[Math.floor(start / MAP_GRID_SIZE)][start % MAP_GRID_SIZE] === 1) return false;
+
+      const visited = new Uint8Array(MAP_GRID_SIZE * MAP_GRID_SIZE);
+      const queue = new Int32Array(MAP_GRID_SIZE * MAP_GRID_SIZE);
+      let head = 0;
+      let tail = 0;
+      let walkableCount = 0;
+      queue[tail++] = start;
+      visited[start] = 1;
+
+      for (const row of mapGrid) {
+        for (const state of row) if (state !== 1) walkableCount++;
+      }
+
+      while (head < tail) {
+        const index = queue[head++];
+        const row = Math.floor(index / MAP_GRID_SIZE);
+        const column = index % MAP_GRID_SIZE;
+        for (const neighbor of [index - MAP_GRID_SIZE, index + MAP_GRID_SIZE, index - 1, index + 1]) {
+          if (neighbor < 0 || neighbor >= visited.length || visited[neighbor]) continue;
+          const nextRow = Math.floor(neighbor / MAP_GRID_SIZE);
+          const nextColumn = neighbor % MAP_GRID_SIZE;
+          if (
+            Math.abs(nextRow - row) + Math.abs(nextColumn - column) !== 1 ||
+            mapGrid[nextRow][nextColumn] === 1
+          ) continue;
+          visited[neighbor] = 1;
+          queue[tail++] = neighbor;
+        }
+      }
+
+      return tail === walkableCount &&
+        [[0, -35], [-36, -8], [36, -8], [0, 27]].every(([x, z]) => {
+          const index = gridIndexAt(x, z);
+          return index >= 0 && visited[index] === 1;
+        });
+    }
+
+    function reserveGridFootprint(x, z, halfWidth, halfDepth, label) {
+      const range = gridCellRange(
+        x - halfWidth,
+        z - halfDepth,
+        x + halfWidth,
+        z + halfDepth,
+        MAP_GRID_PADDING_CELLS
+      );
+      if (!range) {
+        console.warn(`Skipped ${label}: footprint is outside the occupancy grid`);
+        return false;
+      }
+      for (let row = range.minRow; row <= range.maxRow; row++) {
+        for (let column = range.minColumn; column <= range.maxColumn; column++) {
+          if (mapGrid[row][column] !== 0) {
+            const cell = gridCellCenter(row * MAP_GRID_SIZE + column);
+            console.warn(`Skipped ${label} at (${x.toFixed(1)}, ${z.toFixed(1)}): cell (${cell.x.toFixed(1)}, ${cell.z.toFixed(1)}) is state ${mapGrid[row][column]}`);
+            return false;
+          }
+        }
+      }
+
+      for (let row = range.minRow; row <= range.maxRow; row++) {
+        mapGrid[row].fill(1, range.minColumn, range.maxColumn + 1);
+      }
+      if (gridIsConnected()) return true;
+
+      for (let row = range.minRow; row <= range.maxRow; row++) {
+        mapGrid[row].fill(0, range.minColumn, range.maxColumn + 1);
+      }
+      console.warn(`Skipped ${label} at (${x.toFixed(1)}, ${z.toFixed(1)}): placement would disconnect a walkable region`);
+      return false;
+    }
+
+    function findWalkableGridPosition(x, z, radius = .5, searchCells = 8) {
+      const origin = gridIndexAt(x, z);
+      if (origin < 0) return null;
+      const originRow = Math.floor(origin / MAP_GRID_SIZE);
+      const originColumn = origin % MAP_GRID_SIZE;
+      let best = null;
+      let bestDistance = Infinity;
+
+      for (let rowOffset = -searchCells; rowOffset <= searchCells; rowOffset++) {
+        for (let columnOffset = -searchCells; columnOffset <= searchCells; columnOffset++) {
+          const row = originRow + rowOffset;
+          const column = originColumn + columnOffset;
+          if (row < 0 || column < 0 || row >= MAP_GRID_SIZE || column >= MAP_GRID_SIZE) continue;
+          if (mapGrid[row][column] === 1) continue;
+          const candidate = gridCellCenter(row * MAP_GRID_SIZE + column);
+          const distance = Math.hypot(candidate.x - x, candidate.z - z);
+          if (distance >= bestDistance || !isGridAreaWalkable(candidate.x, candidate.z, radius)) continue;
+          best = candidate;
+          bestDistance = distance;
+        }
+      }
+      return best;
+    }
+
+    for (let row = 0; row < MAP_GRID_SIZE; row++) {
+      for (let column = 0; column < MAP_GRID_SIZE; column++) {
+        if (
+          row < MAP_GRID_PADDING_CELLS ||
+          column < MAP_GRID_PADDING_CELLS ||
+          row >= MAP_GRID_SIZE - MAP_GRID_PADDING_CELLS ||
+          column >= MAP_GRID_SIZE - MAP_GRID_PADDING_CELLS
+        ) mapGrid[row][column] = 1;
+      }
+    }
+    markGridArea(-41, 29, 41, 42, 1);
+    markGridArea(-41, -30, 41, -24, 2);
+    markGridArea(-41, -5, 41, -4.5, 2);
+    for (const x of [-39, 39]) markGridArea(x - .75, -29, x + .75, 15, 2);
+    for (const x of [-36, 36]) markGridArea(x - 3.5, -5, x + 3.5, 15, 2);
 
     function box(width, height, depth, color, x, y, z, materialOptions = {}) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), solidMaterial(color, materialOptions.roughness ?? .76, materialOptions.metalness ?? .12));
       mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
       scene.add(mesh);
+      if (height >= .18) mapSolidObjects.push(mesh);
       return mesh;
     }
 
-    box(30, 9, .8, '#27332d', 0, 4.5, -14, { metalness: .28 });
-    box(.8, 9, 36, '#202a25', -14, 4.5, 3);
-    box(.8, 9, 36, '#202a25', 14, 4.5, 3);
-    box(30, .35, .9, '#56624c', 0, 8.7, -13.4, { metalness: .36 });
+    const brickColors = ['#9b5941', '#a5654a', '#89503e', '#ad6c4d'];
 
-    for (let x = -12; x <= 12; x += 4) {
-      box(.12, 8, .16, x % 8 === 0 ? '#91a175' : '#596852', x, 4, -13.54, { metalness: .4 });
-      box(.13, .13, 26, '#d7ff51', x, .08, 0, { metalness: .2 });
+    box(84, 1.4, 84, '#c8cbca', 0, -.82, 0, { roughness: .48, metalness: .08 });
+    box(82.5, .18, 82.5, '#e1e2de', 0, -.09, 0, { roughness: .42, metalness: .04 });
+
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(82, 82), createStoneMaterial());
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = .012;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    function flatSurface(width, depth, color, x, z, y = .025, roughness = .86) {
+      const surface = new THREE.Mesh(
+        new THREE.PlaneGeometry(width, depth),
+        solidMaterial(color, roughness, .02)
+      );
+      surface.rotation.x = -Math.PI / 2;
+      surface.position.set(x, y, z);
+      surface.receiveShadow = true;
+      scene.add(surface);
+      return surface;
     }
 
-    for (let i = 0; i < 5; i++) {
-      const x = -10 + i * 5;
-      box(2.2, .06, .12, '#a4b37c', x, 7.9, -13.45, { metalness: .45 });
-      const lamp = new THREE.PointLight('#d7ff9a', 8, 8, 2);
-      lamp.position.set(x, 7.2, -10);
-      scene.add(lamp);
+    function detailBox(parent, width, height, depth, material, x, y, z, rotation = [0, 0, 0]) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), material);
+      mesh.position.set(x, y, z);
+      mesh.rotation.set(...rotation);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
     }
 
-    for (let side of [-1, 1]) {
-      for (let z = -9; z <= 9; z += 6) {
-        box(.45, 5, .45, '#344139', side * 12.8, 2.5, z, { metalness: .28 });
-        box(.5, .1, .52, '#d7ff51', side * 12.8, 4.3, z, { metalness: .2 });
+    function createBrickMaterial(color, width, height) {
+      const textureCanvas = document.createElement('canvas');
+      textureCanvas.width = 512;
+      textureCanvas.height = 512;
+      const context = textureCanvas.getContext('2d');
+      context.fillStyle = '#b7a08a';
+      context.fillRect(0, 0, textureCanvas.width, textureCanvas.height);
+      for (let row = 0; row < 16; row++) {
+        const offset = row % 2 ? 32 : 0;
+        for (let column = -1; column < 9; column++) {
+          const variation = .85 + Math.random() * .28;
+          const brickColor = new THREE.Color(color).multiplyScalar(variation);
+          context.fillStyle = `#${brickColor.getHexString()}`;
+          context.fillRect(column * 64 + offset + 1, row * 32 + 1, 62, 30);
+        }
       }
+      const texture = new THREE.CanvasTexture(textureCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(width / 8, height / 8);
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return new THREE.MeshStandardMaterial({ map: texture, roughness: .88, metalness: .02 });
     }
 
-    const targetGeometry = new THREE.CircleGeometry(1, 48);
-    const targetLayers = [
-      { radius: .72, color: '#e8e9d8', z: 0 },
-      { radius: .58, color: '#27342b', z: .012 },
-      { radius: .41, color: '#ff704f', z: .024 },
-      { radius: .24, color: '#f0ead4', z: .036 },
-      { radius: .105, color: '#d7ff51', z: .048 }
-    ];
-    const targets = [];
-
-    function createTarget(x, y, index) {
-      const group = new THREE.Group();
-      group.position.set(x, y, -13.05);
-      group.userData.baseX = x;
-      group.userData.baseY = y;
-      group.userData.phase = index * 1.31;
-      group.userData.active = true;
-      for (const layer of targetLayers) {
-        const material = new THREE.MeshBasicMaterial({ color: layer.color, side: THREE.DoubleSide });
-        const disk = new THREE.Mesh(targetGeometry, material);
-        disk.scale.setScalar(layer.radius);
-        disk.position.z = layer.z;
-        disk.userData.target = group;
-        group.add(disk);
+    function createStoneMaterial() {
+      const textureCanvas = document.createElement('canvas');
+      textureCanvas.width = 512;
+      textureCanvas.height = 512;
+      const context = textureCanvas.getContext('2d');
+      context.fillStyle = '#c9c7bd';
+      context.fillRect(0, 0, 512, 512);
+      for (let speck = 0; speck < 4200; speck++) {
+        const shade = Math.random() > .5 ? 'rgba(255,255,255,.13)' : 'rgba(70,75,72,.09)';
+        context.fillStyle = shade;
+        context.fillRect(Math.random() * 512, Math.random() * 512, 1 + Math.random() * 3, 1 + Math.random() * 3);
       }
+      const texture = new THREE.CanvasTexture(textureCanvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(7, 7);
+      return new THREE.MeshStandardMaterial({ map: texture, roughness: .94, metalness: .01 });
+    }
+
+    const waterMaterial = new THREE.MeshPhysicalMaterial({
+      color: '#58a7b3',
+      roughness: .22,
+      metalness: .18,
+      clearcoat: .9,
+      clearcoatRoughness: .15
+    });
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(80, 13), waterMaterial);
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, .055, 35.5);
+    water.receiveShadow = true;
+    scene.add(water);
+
+    const rippleMaterial = new THREE.LineBasicMaterial({ color: '#a8d7d4', transparent: true, opacity: .46 });
+    for (let row = 0; row < 12; row++) {
+      const z = 30.5 + row * .82;
+      const points = [];
+      for (let step = 0; step <= 28; step++) {
+        const x = -38 + step * 2.7;
+        points.push(new THREE.Vector3(x, .075 + Math.sin(step * .72 + row) * .035, z + Math.sin(step * .48 + row * .7) * .18));
+      }
+      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), rippleMaterial));
+    }
+
+    flatSurface(80, 14, '#b9b7ac', 0, 23, .035);
+    box(80, .8, .42, '#aaa99f', 0, .4, 30.2, { roughness: .58, metalness: .08 });
+    flatSurface(80, 2, '#ddd8c9', 0, 29.62, .04);
+
+    flatSurface(80, 6, '#555956', 0, -27, .03, .94);
+    flatSurface(80, .5, '#555956', 0, -4.75, .03, .94);
+    for (const x of [-39, 39]) flatSurface(1.5, 44, '#595c58', x, -7, .031, .94);
+    for (const z of [-27, -4.75]) {
+      for (let x = -35; x <= 35; x += 8) flatSurface(4.2, .11, '#e4dfce', x, z, .045, .7);
+    }
+    for (const x of [-39, 39]) {
+      for (let z = -26; z <= 12; z += 8) flatSurface(.11, 4.2, '#e4dfce', x, z, .045, .7);
+    }
+    flatSurface(80, .14, '#756a54', 0, 7.6, .045, .72);
+    flatSurface(80, .14, '#756a54', 0, 8.35, .045, .72);
+    for (let x = -38; x <= 38; x += 4) {
+      box(.16, .08, .74, '#8d7b61', x, .05, 7.98, { roughness: .92, metalness: .02 });
+    }
+
+    function registerMapGroup(group, x, z, halfWidth, halfDepth, minY, maxY, colliderX = x) {
       scene.add(group);
-      targets.push(group);
+      mapSolidObjects.push(group);
+      group.userData.mapCollider = {
+        minX: colliderX - halfWidth,
+        maxX: colliderX + halfWidth,
+        minY,
+        maxY,
+        minZ: z - halfDepth,
+        maxZ: z + halfDepth
+      };
     }
 
-    const positions = [
-      [-8, 1.8], [-5.4, 3.2], [-2.7, 2], [0, 3.5], [2.7, 1.8], [5.4, 3.1], [8, 2]
+    function createWarehouseSign(title, subtitle) {
+      const sign = document.createElement('canvas');
+      sign.width = 768;
+      sign.height = 192;
+      const context = sign.getContext('2d');
+      context.fillStyle = '#eee9dc';
+      context.fillRect(0, 0, sign.width, sign.height);
+      context.fillStyle = '#8f4639';
+      context.fillRect(0, 0, 22, sign.height);
+      context.fillStyle = '#292e2d';
+      context.font = 'bold 55px Arial, sans-serif';
+      context.fillText(title, 52, 86);
+      context.fillStyle = '#66716e';
+      context.font = 'bold 27px Arial, sans-serif';
+      context.fillText(subtitle, 54, 140);
+      const texture = new THREE.CanvasTexture(sign);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshBasicMaterial({ map: texture });
+    }
+
+    function addWarehouse(x, z, width, depth, height, variation = 0) {
+      const halfWidth = (width + .5) / 2;
+      const halfDepth = (depth + .5) / 2;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'warehouse')) return false;
+      const building = new THREE.Group();
+      building.position.set(x, 0, z);
+      const brick = createBrickMaterial(brickColors[variation % brickColors.length], width, height);
+      const paleBrick = solidMaterial('#bd8061', .9, .02);
+      const roof = solidMaterial('#555c59', .52, .28);
+      const glass = new THREE.MeshPhysicalMaterial({
+        color: '#91b2b2',
+        roughness: .16,
+        metalness: .32,
+        clearcoat: 1,
+        clearcoatRoughness: .08
+      });
+      const door = solidMaterial('#555956', .7, .3);
+      detailBox(building, width, height, depth, brick, 0, height / 2, 0);
+      detailBox(building, width + .5, .25, depth + .5, roof, 0, height + .14, 0);
+      detailBox(building, width + .5, .18, .24, solidMaterial('#414947', .48, .34), 0, height + .37, 0);
+      detailBox(building, width + .25, .16, .12, paleBrick, 0, height * .32, depth / 2 + .08);
+      detailBox(building, width + .25, .16, .12, paleBrick, 0, height * .67, depth / 2 + .08);
+
+      const frontZ = depth / 2 + .065;
+      const windowWidth = 2.2;
+      const windowHeight = 1.35;
+      for (let windowX = -width / 2 + 2.3; windowX <= width / 2 - 2; windowX += 4.1) {
+        detailBox(building, windowWidth, windowHeight, .08, glass, windowX, height * .56, frontZ);
+        detailBox(building, windowWidth + .14, .12, .14, paleBrick, windowX, height * .56 + windowHeight / 2, frontZ + .025);
+        detailBox(building, .1, windowHeight + .12, .14, paleBrick, windowX - windowWidth / 2, height * .56, frontZ + .025);
+        detailBox(building, .1, windowHeight + .12, .14, paleBrick, windowX + windowWidth / 2, height * .56, frontZ + .025);
+      }
+
+      detailBox(building, 2.5, 2.15, .12, door, 0, 1.08, frontZ + .025);
+      for (let rib = -1; rib <= 1; rib++) {
+        detailBox(building, 2.4, .055, .15, solidMaterial('#aeb5b1', .5, .2), 0, .45 + rib * .48, frontZ + .1);
+      }
+
+      const signMaterial = createWarehouseSign('駁二藝術特區', 'PIER-2 ART CENTER');
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(width * .62, 8), 1.35), signMaterial);
+      sign.position.set(0, height * .84, frontZ + .12);
+      sign.castShadow = true;
+      building.add(sign);
+
+      for (let ribX = -width / 2 + 1.4; ribX < width / 2; ribX += 2.8) {
+        detailBox(building, .12, .22, depth + .4, solidMaterial('#777c76', .62, .2), ribX, height + .29, 0);
+      }
+      registerMapGroup(building, x, z, halfWidth, halfDepth, 0, height + .46);
+    }
+
+    function addVehicle(x, z, color, rotation = 0) {
+      const halfWidth = Math.abs(Math.cos(rotation)) * 2.16 + Math.abs(Math.sin(rotation)) * 1.03;
+      const halfDepth = Math.abs(Math.sin(rotation)) * 2.16 + Math.abs(Math.cos(rotation)) * 1.03;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'vehicle')) return false;
+      const vehicle = new THREE.Group();
+      vehicle.position.set(x, 0, z);
+      vehicle.rotation.y = rotation;
+      const paint = solidMaterial(color, .35, .28);
+      const glass = solidMaterial('#74949a', .18, .5);
+      const tire = solidMaterial('#303431', .9, .02);
+      detailBox(vehicle, 4.15, .78, 1.9, paint, 0, .73, 0);
+      detailBox(vehicle, 2.25, .88, 1.58, paint, -.12, 1.45, 0);
+      detailBox(vehicle, .08, .58, 1.38, glass, 1.02, 1.49, 0);
+      detailBox(vehicle, .08, .58, 1.34, glass, -1.25, 1.49, 0);
+      detailBox(vehicle, .12, .22, .42, solidMaterial('#fff0c4', .3, .1), 2.1, .85, -.48);
+      detailBox(vehicle, .12, .22, .42, solidMaterial('#d65345', .3, .1), 2.1, .85, .48);
+      for (const wheelX of [-1.35, 1.35]) {
+        for (const wheelZ of [-.93, .93]) {
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, .2, 16), tire);
+          wheel.rotation.x = Math.PI / 2;
+          wheel.position.set(wheelX, .4, wheelZ);
+          wheel.castShadow = true;
+          vehicle.add(wheel);
+        }
+      }
+      registerMapGroup(vehicle, x, z, halfWidth, halfDepth, 0, 1.89);
+    }
+
+    function addTree(x, z, scale = 1) {
+      const halfWidth = .9 * scale;
+      const halfDepth = .9 * scale;
+      const height = 3.13 * scale;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'tree')) return false;
+      const tree = new THREE.Group();
+      tree.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(.13 * scale, .2 * scale, 1.55 * scale, 8),
+        solidMaterial('#77583f', .94, .01)
+      );
+      trunk.position.y = .78 * scale;
+      trunk.castShadow = true;
+      tree.add(trunk);
+      const foliage = [
+        { y: 1.65, radius: .9, color: '#56775a' },
+        { y: 2.15, radius: .7, color: '#6f8d69' },
+        { y: 2.65, radius: .48, color: '#829873' }
+      ];
+      for (const cluster of foliage) {
+        const leaves = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(cluster.radius * scale, 1),
+          solidMaterial(cluster.color, .91, .01)
+        );
+        leaves.position.set(0, cluster.y * scale, 0);
+        leaves.castShadow = true;
+        tree.add(leaves);
+      }
+      registerMapGroup(tree, x, z, halfWidth, halfDepth, 0, height);
+    }
+
+    function addLamp(x, z) {
+      const halfWidth = .46;
+      const halfDepth = .13;
+      const colliderX = x + .38;
+      if (!reserveGridFootprint(colliderX, z, halfWidth, halfDepth, 'lamp')) return false;
+      const lamp = new THREE.Group();
+      const postMaterial = solidMaterial('#495b58', .42, .65);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(.055, .08, 4.8, 10), postMaterial);
+      post.position.y = 2.4;
+      lamp.add(post);
+      detailBox(lamp, .8, .08, .08, postMaterial, .32, 4.68, 0);
+      const light = new THREE.Mesh(
+        new THREE.BoxGeometry(.42, .16, .25),
+        new THREE.MeshStandardMaterial({ color: '#fff2ce', emissive: '#e5c27c', emissiveIntensity: .28 })
+      );
+      light.position.set(.63, 4.59, 0);
+      lamp.add(light);
+      lamp.position.set(x, 0, z);
+      registerMapGroup(lamp, x, z, halfWidth, halfDepth, 0, 4.8, colliderX);
+    }
+
+    function addPlanter(x, z, rotation = 0) {
+      const halfWidth = Math.abs(Math.cos(rotation)) * 1.7 + Math.abs(Math.sin(rotation)) * .9;
+      const halfDepth = Math.abs(Math.sin(rotation)) * 1.7 + Math.abs(Math.cos(rotation)) * .9;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'planter')) return false;
+      const planter = new THREE.Group();
+      planter.position.set(x, 0, z);
+      planter.rotation.y = rotation;
+      detailBox(planter, 3.4, .72, 1.45, solidMaterial('#b6b5aa', .58, .08), 0, .36, 0);
+      detailBox(planter, 3.05, .28, 1.12, solidMaterial('#58734f', .98, .01), 0, .83, 0);
+      for (let plantX = -1.15; plantX <= 1.2; plantX += .58) {
+        const plant = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(.28, 1),
+          solidMaterial(plantX > 0 ? '#758d62' : '#66815a', .94, .01)
+        );
+        plant.position.set(plantX, 1.1, Math.sin(plantX * 4) * .22);
+        plant.castShadow = true;
+        planter.add(plant);
+      }
+      registerMapGroup(planter, x, z, halfWidth, halfDepth, 0, 1.38);
+    }
+
+    function addContainer(x, z, color, rotation = 0) {
+      const halfWidth = Math.abs(Math.cos(rotation)) * 3.35 + Math.abs(Math.sin(rotation)) * 1.5;
+      const halfDepth = Math.abs(Math.sin(rotation)) * 3.35 + Math.abs(Math.cos(rotation)) * 1.5;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'container')) return false;
+      const container = new THREE.Group();
+      container.position.set(x, 0, z);
+      container.rotation.y = rotation;
+      const paint = solidMaterial(color, .58, .34);
+      detailBox(container, 6.4, 2.5, 2.6, paint, 0, 1.25, 0);
+      for (let ribX = -3; ribX <= 3; ribX += .42) {
+        detailBox(container, .055, 2.38, .055, solidMaterial('#d3d0c4', .58, .22), ribX, 1.25, 1.33);
+      }
+      registerMapGroup(container, x, z, halfWidth, halfDepth, 0, 2.5);
+    }
+
+    function addPublicArt(x, z) {
+      const halfWidth = 1.9;
+      const halfDepth = 1.8;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'public art')) return false;
+      const sculpture = new THREE.Group();
+      sculpture.position.set(x, 0, z);
+      detailBox(sculpture, 3.8, .45, 2.4, solidMaterial('#b9b8ad', .46, .14), 0, .23, 0);
+      const ring = new THREE.Mesh(
+        new THREE.TorusGeometry(1.55, .22, 16, 48),
+        solidMaterial('#d75442', .25, .62)
+      );
+      ring.position.set(0, 2.25, 0);
+      ring.castShadow = true;
+      sculpture.add(ring);
+      const innerRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.05, .12, 12, 40),
+        solidMaterial('#378e9d', .28, .58)
+      );
+      innerRing.position.set(.05, 2.28, .06);
+      innerRing.rotation.y = .72;
+      innerRing.castShadow = true;
+      sculpture.add(innerRing);
+      registerMapGroup(sculpture, x, z, halfWidth, halfDepth, 0, 4.02);
+    }
+
+    function addRailings(x, z, width) {
+      const halfWidth = width / 2;
+      const halfDepth = .05;
+      if (!reserveGridFootprint(x, z, halfWidth, halfDepth, 'railing')) return false;
+      const railGroup = new THREE.Group();
+      detailBox(railGroup, width, .1, .08, solidMaterial('#66716d', .42, .62), 0, 1.05, 0);
+      for (let postX = -width / 2; postX <= width / 2; postX += 1.2) {
+        detailBox(railGroup, .08, 1.05, .08, solidMaterial('#66716d', .42, .62), postX, .52, 0);
+      }
+      railGroup.position.set(x, 0, z);
+      registerMapGroup(railGroup, x, z, halfWidth, halfDepth, 0, 1.1);
+    }
+
+    addWarehouse(-23, -13, 18, 12, 6.5, 0);
+    addWarehouse(-2, -13, 18, 12, 6.2, 1);
+    addWarehouse(19, -13, 18, 12, 5.8, 2);
+    addWarehouse(-23, 2, 16, 10, 5.7, 3);
+    addWarehouse(-2, 2, 16, 10, 6, 1);
+    addWarehouse(19, 2, 16, 10, 5.4, 0);
+
+    addVehicle(-20, 21, '#6d8584', .1);
+    addVehicle(20, 21, '#b36d52', Math.PI);
+    addVehicle(-30, 25.5, '#d1b565', Math.PI / 2);
+    addVehicle(30, 25.5, '#75817b', -Math.PI / 2);
+    addContainer(-24, 13.5, '#547a79', .03);
+    addContainer(24, 13.5, '#a85e49', -.03);
+    addPublicArt(0, 22);
+
+    for (const x of [-35.5, 35.5]) {
+      for (const z of [-18, -12]) addTree(x, z);
+    }
+    for (const [x, z] of [[-26, 19], [26, 19]]) addTree(x, z, .82);
+    for (const x of [-35.6, 35.6]) {
+      for (const z of [-22.5, 20.5]) addLamp(x, z);
+    }
+    addPlanter(-12, 16.5, .12);
+    addPlanter(12, 16.5, -.12);
+    addPlanter(-12, 11.5, .08);
+    addPlanter(12, 11.5, -.08);
+
+    const raisedRoutes = [
+      { minX: -39.5, maxX: -32.5, rampMinZ: -5, rampMaxZ: 5, platformMinZ: 5, platformMaxZ: 15, height: 1.6, rampDirection: 1 },
+      { minX: 32.5, maxX: 39.5, rampMinZ: -5, rampMaxZ: 5, platformMinZ: 5, platformMaxZ: 15, height: 1.6, rampDirection: 1 }
     ];
-    positions.forEach(([x, y], index) => createTarget(x, y, index));
+    const leftPlatform = box(7, .4, 10, '#c6c6bd', -36, 1.4, 10, { roughness: .6, metalness: .08 });
+    const leftRamp = box(6, .25, 10, '#c6c6bd', -36, .8, 0, { roughness: .62, metalness: .06 });
+    leftRamp.rotation.x = -Math.atan2(1.6, 10);
+    const rightPlatform = box(7, .4, 10, '#c6c6bd', 36, 1.4, 10, { roughness: .6, metalness: .08 });
+    const rightRamp = box(6, .25, 10, '#c6c6bd', 36, .8, 0, { roughness: .62, metalness: .06 });
+    rightRamp.rotation.x = -Math.atan2(1.6, 10);
+    for (const platform of [leftPlatform, leftRamp, rightPlatform, rightRamp]) platform.userData.walkable = true;
+    addRailings(-36, 16.5, 6);
+    addRailings(36, 16.5, 6);
+
+    function groundHeightAt(x, z) {
+      let height = 0;
+      for (const route of raisedRoutes) {
+        if (x < route.minX || x > route.maxX) continue;
+        if (z >= route.platformMinZ && z <= route.platformMaxZ) height = Math.max(height, route.height);
+        if (z >= route.rampMinZ && z <= route.rampMaxZ) {
+          const progress = route.rampDirection < 0
+            ? (route.rampMaxZ - z) / (route.rampMaxZ - route.rampMinZ)
+            : (z - route.rampMinZ) / (route.rampMaxZ - route.rampMinZ);
+          height = Math.max(height, progress * route.height);
+        }
+      }
+      return height;
+    }
+
+    scene.updateMatrixWorld(true);
+    const mapCollisionBoxes = mapSolidObjects.map(object => {
+      if (object.userData.mapCollider) {
+        return { ...object.userData.mapCollider, walkable: Boolean(object.userData.walkable) };
+      }
+      const bounds = new THREE.Box3().setFromObject(object);
+      return {
+        minX: bounds.min.x,
+        maxX: bounds.max.x,
+        minY: bounds.min.y,
+        maxY: bounds.max.y,
+        minZ: bounds.min.z,
+        maxZ: bounds.max.z,
+        walkable: Boolean(object.userData.walkable)
+      };
+    });
+
+    function collidesWithMap(x, z, radius, baseY, height) {
+      const onWalkableSurface = raisedRoutes.some(route =>
+        x >= route.minX &&
+        x <= route.maxX &&
+        z >= route.rampMinZ &&
+        z <= route.platformMaxZ
+      );
+      return mapCollisionBoxes.some(bounds =>
+        (!bounds.walkable || !onWalkableSurface) &&
+        baseY < bounds.maxY - .02 &&
+        baseY + height > bounds.minY + .02 &&
+        x + radius > bounds.minX &&
+        x - radius < bounds.maxX &&
+        z + radius > bounds.minZ &&
+        z - radius < bounds.maxZ
+      );
+    }
+
+    function canActorOccupy(x, z, radius, baseY, height) {
+      return isGridAreaWalkable(x, z, radius) && !collidesWithMap(x, z, radius, baseY, height);
+    }
+
+    function blockedAt(x, z, radius) {
+      return !isGridAreaWalkable(x, z, radius);
+    }
+
+    function buildGridPathField(targetX, targetZ) {
+      const start = gridIndexAt(targetX, targetZ);
+      if (start < 0 || mapGrid[Math.floor(start / MAP_GRID_SIZE)][start % MAP_GRID_SIZE] === 1) return null;
+
+      const pathField = new Int32Array(MAP_GRID_SIZE * MAP_GRID_SIZE);
+      pathField.fill(-1);
+      const queue = new Int32Array(pathField.length);
+      let head = 0;
+      let tail = 0;
+      queue[tail++] = start;
+      pathField[start] = start;
+
+      while (head < tail) {
+        const index = queue[head++];
+        const row = Math.floor(index / MAP_GRID_SIZE);
+        const column = index % MAP_GRID_SIZE;
+        for (const neighbor of [index - MAP_GRID_SIZE, index + MAP_GRID_SIZE, index - 1, index + 1]) {
+          if (neighbor < 0 || neighbor >= pathField.length || pathField[neighbor] !== -1) continue;
+          const nextRow = Math.floor(neighbor / MAP_GRID_SIZE);
+          const nextColumn = neighbor % MAP_GRID_SIZE;
+          if (
+            Math.abs(nextRow - row) + Math.abs(nextColumn - column) !== 1 ||
+            mapGrid[nextRow][nextColumn] === 1
+          ) continue;
+          pathField[neighbor] = index;
+          queue[tail++] = neighbor;
+        }
+      }
+      return pathField;
+    }
+
+    let zombiePathField = buildGridPathField(camera.position.x, camera.position.z);
+    let nextPathRefreshAt = 0;
+
+    function updateZombiePathField(elapsed) {
+      if (elapsed < nextPathRefreshAt) return;
+      zombiePathField = buildGridPathField(camera.position.x, camera.position.z);
+      nextPathRefreshAt = elapsed + .25;
+    }
+
+    const zombies = [];
+    const ammoPickups = [];
+    const weaponPickups = [];
+    const MAX_AMMO = 60;
+    const STARTING_AMMO = 36;
+    const AMMO_DROP_RATE = .65;
+    const SPECIAL_WEAPON_DROP_RATE = .15;
+    const WEAPON_DATA = {
+      pistol: { name: '手槍', key: '1', damage: 34, cooldown: 175 },
+      shotgun: { name: '霰彈槍', key: '2', damage: 100, cooldown: 620 },
+      rifle: { name: '突擊步槍', key: '3', damage: 50, cooldown: 125 }
+    };
+    const weaponViews = { pistol: pistolView, shotgun: shotgunView, rifle: rifleView };
+    const zombieLoader = new GLTFLoader();
+    let zombieSource;
+    let zombieClips = [];
+    let zombieScale = 1;
+    let zombieFloorOffset = 0;
 
     const raycaster = new THREE.Raycaster();
     const center = new THREE.Vector2(0, 0);
     const clock = new THREE.Clock();
     const keys = new Set();
     let phase = 'ready';
-    let score = 0;
-    let hits = 0;
+    let kills = 0;
     let shots = 0;
+    let ammo = STARTING_AMMO;
+    let selectedWeapon = 'pistol';
+    const ownedWeapons = new Set(['pistol']);
+    let specialWeaponDrops = 0;
+    let health = 100;
+    let wave = 1;
     let remaining = 45;
+    let nextWaveAt = 12;
+    let nextPlayerDamageAt = 0;
     let yaw = 0;
     let pitch = 0;
     let lastShotAt = 0;
+    let fireHeld = false;
     let recoil = 0;
     let flashTime = 0;
     let calloutTimeout;
@@ -583,39 +1310,63 @@
     function setOverlay(mode) {
       screen.classList.remove('hidden');
       if (mode === 'ready') {
-        screenKicker.textContent = 'FIELD TEST / 001';
-        screenTitle.innerHTML = '靶場<br>零號';
-        screenDescription.textContent = '45 秒內命中 10 個目標。準備好就進場。';
-        buttonLabel.textContent = '開始訓練';
+        screenKicker.textContent = 'OUTBREAK / LAST STAND';
+        screenTitle.innerHTML = '屍潮<br>警戒';
+        screenDescription.textContent = '在高雄駁二港岸倉庫間善用掩體，撐過 45 秒屍潮。按住射擊連發，別讓殭屍靠近。';
+        buttonLabel.textContent = '開始生存';
       } else if (mode === 'paused') {
-        screenKicker.textContent = 'SESSION PAUSED';
-        screenTitle.textContent = '訓練暫停';
-        screenDescription.textContent = '成績已保留，回到場上繼續。';
-        buttonLabel.textContent = '繼續訓練';
+        screenKicker.textContent = 'SAFE ROOM / PAUSED';
+        screenTitle.textContent = '暫停';
+        screenDescription.textContent = '生命值與擊殺數已保留，準備好就回到戰場。';
+        buttonLabel.textContent = '繼續生存';
       } else {
-        const passed = score >= 1000;
-        screenKicker.textContent = passed ? 'STANDARD PASSED' : 'SESSION COMPLETE';
-        screenTitle.textContent = passed ? '訓練通過' : '時間到';
-        screenDescription.textContent = `最終得分 ${score}，命中 ${hits} / ${shots}。`;
-        buttonLabel.textContent = '再訓練一次';
+        const survived = health > 0;
+        const accuracy = shots ? Math.round(kills / shots * 100) : 0;
+        screenKicker.textContent = survived ? 'EXTRACTION / SUCCESS' : 'OVERRUN / FAILED';
+        screenTitle.textContent = survived ? '成功生還' : '被屍潮吞沒';
+        screenDescription.textContent = `擊退 ${kills} 隻殭屍，命中率 ${accuracy}%。`;
+        buttonLabel.textContent = '再次出擊';
       }
     }
 
     function resetRun() {
-      score = 0;
-      hits = 0;
+      kills = 0;
       shots = 0;
+      ammo = STARTING_AMMO;
+      selectedWeapon = 'pistol';
+      ownedWeapons.clear();
+      ownedWeapons.add('pistol');
+      specialWeaponDrops = 0;
+      health = 100;
+      wave = 1;
       remaining = 45;
+      nextWaveAt = 12;
+      nextPlayerDamageAt = 0;
+      camera.position.set(0, 1.7, 17);
+      yaw = 0;
+      pitch = 0;
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+      zombiePathField = buildGridPathField(camera.position.x, camera.position.z);
+      nextPathRefreshAt = 0;
+      fireHeld = false;
+      keys.clear();
       timerText.textContent = '45';
       timerBox.classList.remove('urgent');
-      scoreText.textContent = '0000';
-      hitsText.textContent = '命中 0';
-      rangeStatus.textContent = '訓練場連線正常';
-      for (const target of targets) {
-        target.userData.active = true;
-        target.visible = true;
-        target.position.set(target.userData.baseX, target.userData.baseY, -13.05);
-        target.scale.setScalar(1);
+      scoreText.textContent = '00';
+      waveText.textContent = '第 1 波';
+      selectWeapon('pistol');
+      updateHealth();
+      rangeStatus.textContent = '屍群接近中';
+      zombies.forEach((zombie, index) => resetZombie(zombie, index));
+      for (const pickup of ammoPickups) {
+        pickup.userData.active = pickup.userData.fixed;
+        pickup.visible = pickup.userData.fixed;
+        if (!pickup.userData.fixed) pickup.userData.respawnAt = Infinity;
+      }
+      for (const pickup of weaponPickups) {
+        pickup.userData.active = false;
+        pickup.visible = false;
+        pickup.userData.respawnAt = Infinity;
       }
     }
 
@@ -631,15 +1382,15 @@
       try {
         const lockRequest = canvas.requestPointerLock?.();
         lockRequest?.catch(() => {
-          rangeStatus.textContent = '拖曳瞄準 · 點擊射擊';
+          rangeStatus.textContent = '拖曳瞄準 · 按住連射';
         });
       } catch {
-        rangeStatus.textContent = '拖曳瞄準 · 點擊射擊';
+        rangeStatus.textContent = '拖曳瞄準 · 按住連射';
       }
       phase = 'playing';
       hud.classList.add('active');
       screen.classList.add('hidden');
-      rangeStatus.textContent = '拖曳瞄準 · 點擊射擊';
+      rangeStatus.textContent = '拖曳瞄準 · 按住連射';
     }
 
     startButton.addEventListener('click', beginRun);
@@ -649,8 +1400,9 @@
         phase = 'playing';
         hud.classList.add('active');
         screen.classList.add('hidden');
-        rangeStatus.textContent = '訓練場連線正常';
+        rangeStatus.textContent = '屍群接近中';
       } else if (phase === 'playing') {
+        fireHeld = false;
         phase = 'paused';
         setOverlay('paused');
       }
@@ -668,11 +1420,13 @@
         lookPointer = event.pointerId;
         lastTouch = { x: event.clientX, y: event.clientY };
       }
-      if (event.pointerType === 'mouse' && document.pointerLockElement === canvas) shoot();
+      if (event.pointerType === 'mouse' && event.button === 0 && phase === 'playing') {
+        fireHeld = true;
+        shoot();
+      }
       if (event.pointerType === 'mouse' && phase === 'playing' && document.pointerLockElement !== canvas) {
         lookPointer = event.pointerId;
         lastTouch = { x: event.clientX, y: event.clientY };
-        shoot();
       }
     });
 
@@ -691,11 +1445,13 @@
     });
 
     window.addEventListener('pointerup', event => {
+      fireHeld = false;
       if (event.pointerId === lookPointer) {
         lookPointer = null;
         lastTouch = null;
       }
     });
+    window.addEventListener('pointercancel', () => { fireHeld = false; });
 
     document.querySelectorAll('.touch-key').forEach(button => {
       const key = button.dataset.key;
@@ -717,14 +1473,34 @@
 
     fireButton.addEventListener('pointerdown', event => {
       event.preventDefault();
-      if (phase === 'playing') shoot();
+      if (phase === 'playing') {
+        fireHeld = true;
+        fireButton.setPointerCapture(event.pointerId);
+        shoot();
+      }
+    });
+    const stopFiring = () => { fireHeld = false; };
+    fireButton.addEventListener('pointerup', stopFiring);
+    fireButton.addEventListener('pointercancel', stopFiring);
+    fireButton.addEventListener('lostpointercapture', stopFiring);
+
+    swapButton.addEventListener('pointerdown', event => {
+      event.preventDefault();
+      if (phase === 'playing') cycleWeapon();
     });
 
     window.addEventListener('keydown', event => {
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) keys.add(event.code);
+      if (event.repeat) return;
+      if (event.code === 'Digit1') selectWeapon('pistol', true);
+      if (event.code === 'Digit2') selectWeapon('shotgun', true);
+      if (event.code === 'Digit3') selectWeapon('rifle', true);
     });
     window.addEventListener('keyup', event => keys.delete(event.code));
-    window.addEventListener('blur', () => keys.clear());
+    window.addEventListener('blur', () => {
+      keys.clear();
+      fireHeld = false;
+    });
 
     function showShot(message, hit) {
       callout.textContent = message;
@@ -751,39 +1527,94 @@
       }, 65);
     }
 
+    function tryDodgeShot(zombie) {
+      const elapsed = clock.elapsedTime;
+      if (elapsed < zombie.userData.nextDodgeAt || Math.random() >= .32) return false;
+      const dx = camera.position.x - zombie.position.x;
+      const dz = camera.position.z - zombie.position.z;
+      const distance = Math.hypot(dx, dz) || 1;
+      const direction = Math.random() < .5 ? -1 : 1;
+      const sideX = -dz / distance * direction;
+      const sideZ = dx / distance * direction;
+
+      for (const sign of [1, -1]) {
+        const x = THREE.MathUtils.clamp(zombie.position.x + sideX * 1.05 * sign, -38, 38);
+        const z = THREE.MathUtils.clamp(zombie.position.z + sideZ * 1.05 * sign, -38, 38);
+        const y = groundHeightAt(x, z);
+        const cell = gridIndexAt(x, z);
+        if (
+          cell < 0 ||
+          zombiePathField?.[cell] < 0 ||
+          !canActorOccupy(x, z, .35, y, 1.8)
+        ) continue;
+        zombie.position.set(x, y, z);
+        zombie.userData.nextDodgeAt = elapsed + 1.8;
+        zombie.updateMatrixWorld(true);
+        return true;
+      }
+      return false;
+    }
+
     function shoot() {
       const now = performance.now();
-      if (phase !== 'playing' || now - lastShotAt < 175) return;
+      const weaponStats = WEAPON_DATA[selectedWeapon];
+      if (phase !== 'playing' || now - lastShotAt < weaponStats.cooldown) return;
+      if (ammo <= 0) {
+        fireHeld = false;
+        showShot('彈藥耗盡', false);
+        return;
+      }
       lastShotAt = now;
+      ammo--;
+      updateAmmo();
       recoil = Math.min(1, recoil + .72);
       flashTime = .065;
       muzzleFlash.scale.set(.9, .9, 1.5);
+      muzzleFlash.position.z = selectedWeapon === 'pistol' ? -.62 : -.92;
       shots++;
       raycaster.setFromCamera(center, camera);
       raycaster.far = 40;
-      const intersections = raycaster.intersectObjects(targets.filter(target => target.userData.active), true);
-      const firstHit = intersections[0];
+      const targets = [...mapSolidObjects, ...zombies.filter(zombie => zombie.userData.active)];
+      let firstHit = raycaster.intersectObjects(targets, true)[0];
+      const aimedZombie = firstHit?.object.userData.zombie;
+      const dodged = aimedZombie?.userData.active && tryDodgeShot(aimedZombie);
+      if (dodged) firstHit = raycaster.intersectObjects(targets, true)[0];
       const direction = new THREE.Vector3();
       camera.getWorldDirection(direction);
       const point = firstHit?.point ?? camera.position.clone().add(direction.multiplyScalar(24));
-      addTracer(point, Boolean(firstHit));
+      const zombieHit = firstHit?.object.userData.zombie;
+      addTracer(point, Boolean(zombieHit));
 
-      if (firstHit) {
-        const target = firstHit.object.userData.target;
-        target.userData.active = false;
-        target.visible = false;
-        target.userData.respawnAt = clock.elapsedTime + .42;
-        target.userData.respawnPending = true;
-        score += 100;
-        hits++;
-        scoreText.textContent = String(score).padStart(4, '0');
-        hitsText.textContent = `命中 ${hits}`;
-        showShot('+100', true);
+      if (zombieHit && zombieHit.userData.active) {
+        zombieHit.userData.health = Math.max(0, zombieHit.userData.health - weaponStats.damage);
+        updateZombieHealth(zombieHit);
+        if (zombieHit.userData.health <= 0) {
+          zombieHit.userData.active = false;
+          zombieHit.visible = false;
+          zombieHit.userData.respawnAt = clock.elapsedTime + 2.2;
+          zombieHit.userData.mixer.stopAllAction();
+          kills++;
+          scoreText.textContent = String(kills).padStart(2, '0');
+          let droppedItems = false;
+          if (Math.random() < AMMO_DROP_RATE) {
+            createAmmoPickup(zombieHit.position.x - .7, zombieHit.position.z, 8);
+            droppedItems = true;
+          }
+          if (Math.random() < SPECIAL_WEAPON_DROP_RATE) {
+            specialWeaponDrops++;
+            const specialWeapon = specialWeaponDrops % 2 === 1 ? 'shotgun' : 'rifle';
+            createWeaponPickup(zombieHit.position.x + .7, zombieHit.position.z, specialWeapon);
+            droppedItems = true;
+          }
+          showShot(droppedItems ? '殭屍擊倒 · 補給掉落' : '殭屍擊倒', true);
+        } else {
+          showShot(`命中 · ${zombieHit.userData.health}%`, true);
+        }
+      } else if (firstHit) {
+        showShot(dodged ? '殭屍閃避' : '掩體阻擋', false);
       } else {
-        showShot('未命中', false);
+        showShot(dodged ? '殭屍閃避' : '未命中', false);
       }
-
-      if (score >= 1000) rangeStatus.textContent = '已達成通過標準';
     }
 
     function finishRun() {
@@ -791,6 +1622,328 @@
       if (document.pointerLockElement) document.exitPointerLock();
       hud.classList.remove('active');
       setOverlay('complete');
+    }
+
+    function updateHealth() {
+      healthFill.style.width = `${health}%`;
+      healthFill.classList.toggle('low', health <= 35);
+      healthValue.textContent = `${health}%`;
+    }
+
+    function updateAmmo() {
+      ammoText.textContent = String(ammo);
+      ammoReadout.classList.toggle('empty', ammo <= 5);
+      weaponLabel.textContent = `${WEAPON_DATA[selectedWeapon].name} · ${WEAPON_DATA[selectedWeapon].key}`;
+    }
+
+    function selectWeapon(type, notify = false) {
+      if (!ownedWeapons.has(type)) {
+        if (notify) showShot('尚未解鎖', false);
+        return false;
+      }
+      selectedWeapon = type;
+      for (const [name, view] of Object.entries(weaponViews)) view.visible = name === type;
+      updateAmmo();
+      muzzleFlash.position.z = type === 'pistol' ? -.62 : -.92;
+      if (notify) showShot(`${WEAPON_DATA[type].name} 已裝備`, true);
+      return true;
+    }
+
+    function cycleWeapon() {
+      const available = Object.keys(WEAPON_DATA).filter(type => ownedWeapons.has(type));
+      const next = (available.indexOf(selectedWeapon) + 1) % available.length;
+      selectWeapon(available[next], true);
+    }
+
+    function updateZombieHealth(zombie) {
+      const ratio = THREE.MathUtils.clamp(zombie.userData.health / zombie.userData.maxHealth, 0, 1);
+      const fill = zombie.userData.healthBarFill;
+      const width = .84 * ratio;
+      fill.scale.x = width;
+      fill.position.x = -(.84 - width) / 2;
+      fill.material.color.set(ratio > .55 ? '#71d675' : ratio > .25 ? '#e5c852' : '#f06b4d');
+    }
+
+    function createAmmoPickup(x, z, amount, fixed = false) {
+      const safePosition = findWalkableGridPosition(x, z, .5, 12);
+      if (!safePosition) {
+        console.warn('Skipped ammunition pickup: no connected walkable cell nearby');
+        return null;
+      }
+      x = safePosition.x;
+      z = safePosition.z;
+      const baseY = groundHeightAt(x, z) + .04;
+      const reusable = fixed ? null : ammoPickups.find(pickup => !pickup.userData.fixed && !pickup.userData.active);
+      if (reusable) {
+        reusable.position.set(x, baseY, z);
+        reusable.userData.active = true;
+        reusable.userData.amount = amount;
+        reusable.userData.baseY = baseY;
+        reusable.userData.respawnAt = 0;
+        reusable.userData.phase = Math.random() * Math.PI * 2;
+        reusable.visible = true;
+        return reusable;
+      }
+
+      const pickup = new THREE.Group();
+      const caseMaterial = new THREE.MeshStandardMaterial({
+        color: '#b67a37',
+        emissive: '#4d2c0e',
+        roughness: .8,
+        metalness: .12
+      });
+      const bandMaterial = solidMaterial('#e0b85c', .66, .18);
+      const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(.72, .46, .56), caseMaterial);
+      caseMesh.position.y = .27;
+      pickup.add(caseMesh);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(.76, .09, .6), bandMaterial);
+      lid.position.y = .53;
+      pickup.add(lid);
+      const band = new THREE.Mesh(new THREE.BoxGeometry(.12, .48, .58), bandMaterial);
+      band.position.y = .28;
+      pickup.add(band);
+      for (let index = 0; index < 3; index++) {
+        const round = new THREE.Mesh(
+          new THREE.CylinderGeometry(.055, .055, .25, 8),
+          bandMaterial
+        );
+        round.position.set(-.2 + index * .2, .68, 0);
+        pickup.add(round);
+      }
+      const glow = new THREE.PointLight('#ffc76b', 1.4, 3.2, 2);
+      glow.position.y = .65;
+      pickup.add(glow);
+
+      pickup.position.set(x, baseY, z);
+      pickup.userData = { active: true, fixed, amount, baseY, respawnAt: 0, phase: Math.random() * Math.PI * 2 };
+      scene.add(pickup);
+      ammoPickups.push(pickup);
+      return pickup;
+    }
+
+    function updateAmmoPickups(elapsed) {
+      for (const pickup of ammoPickups) {
+        if (!pickup.userData.active) {
+          if (elapsed < pickup.userData.respawnAt) continue;
+          pickup.userData.active = true;
+          pickup.visible = true;
+        }
+        pickup.rotation.y = Math.sin(elapsed * 1.4 + pickup.userData.phase) * .16;
+        pickup.position.y = pickup.userData.baseY + .07 + Math.sin(elapsed * 2.4 + pickup.userData.phase) * .045;
+        if (ammo >= MAX_AMMO) continue;
+
+        const horizontalDistance = Math.hypot(
+          camera.position.x - pickup.position.x,
+          camera.position.z - pickup.position.z
+        );
+        if (horizontalDistance >= 1.8) continue;
+
+        const gained = Math.min(pickup.userData.amount, MAX_AMMO - ammo);
+        ammo += gained;
+        updateAmmo();
+        pickup.userData.active = false;
+        pickup.userData.respawnAt = elapsed + (pickup.userData.fixed ? 18 : 20);
+        pickup.visible = false;
+        showShot(`彈藥 +${gained}`, true);
+      }
+    }
+
+    function createWeaponPickup(x, z, type) {
+      const safePosition = findWalkableGridPosition(x, z, .5, 12);
+      if (!safePosition) {
+        console.warn('Skipped weapon pickup: no connected walkable cell nearby');
+        return null;
+      }
+      x = safePosition.x;
+      z = safePosition.z;
+      const reusable = weaponPickups.find(pickup => !pickup.userData.active);
+      if (reusable) {
+        reusable.position.set(x, groundHeightAt(x, z) + .05, z);
+        reusable.userData.active = true;
+        reusable.userData.type = type;
+        reusable.userData.phase = Math.random() * Math.PI * 2;
+        reusable.visible = true;
+        return reusable;
+      }
+
+      const pickup = new THREE.Group();
+      const stockMaterial = solidMaterial(type === 'shotgun' ? '#a85638' : '#71804e', .72, .12);
+      const metal = solidMaterial('#252722', .48, .55);
+      const stock = new THREE.Mesh(new THREE.BoxGeometry(.78, .13, .2), stockMaterial);
+      stock.position.y = .48;
+      pickup.add(stock);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .42, 8), metal);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.set(.35, .5, 0);
+      pickup.add(barrel);
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(.13, .24, .16), metal);
+      grip.position.set(-.05, .31, 0);
+      grip.rotation.z = -.16;
+      pickup.add(grip);
+      const glow = new THREE.PointLight(type === 'shotgun' ? '#ff8b57' : '#c8e378', 1.8, 3.8, 2);
+      glow.position.y = .7;
+      pickup.add(glow);
+
+      pickup.position.set(x, groundHeightAt(x, z) + .05, z);
+      pickup.userData = { active: true, type, phase: Math.random() * Math.PI * 2, respawnAt: 0 };
+      scene.add(pickup);
+      weaponPickups.push(pickup);
+      return pickup;
+    }
+
+    function updateWeaponPickups(elapsed) {
+      for (const pickup of weaponPickups) {
+        if (!pickup.userData.active) {
+          if (elapsed < pickup.userData.respawnAt) continue;
+          pickup.userData.active = true;
+          pickup.visible = true;
+        }
+        pickup.rotation.y = Math.sin(elapsed * 1.2 + pickup.userData.phase) * .22;
+        pickup.position.y = groundHeightAt(pickup.position.x, pickup.position.z) + .08 + Math.sin(elapsed * 2 + pickup.userData.phase) * .05;
+        const distance = Math.hypot(
+          camera.position.x - pickup.position.x,
+          camera.position.z - pickup.position.z
+        );
+        const type = pickup.userData.type;
+        const alreadyOwned = ownedWeapons.has(type);
+        if (distance >= 1.8 || (alreadyOwned && ammo >= MAX_AMMO)) continue;
+
+        ownedWeapons.add(type);
+        const gained = Math.min(18, MAX_AMMO - ammo);
+        ammo += gained;
+        selectWeapon(type);
+        pickup.userData.active = false;
+        pickup.userData.respawnAt = elapsed + 24;
+        pickup.visible = false;
+        showShot(`${WEAPON_DATA[type].name} 解鎖 · 彈藥 +${gained}`, true);
+      }
+    }
+
+    function spawnPosition(index) {
+      for (let attempt = 0; attempt < 64; attempt++) {
+        const angle = index < 4
+          ? index * Math.PI / 2 + THREE.MathUtils.randFloatSpread(.3)
+          : Math.random() * Math.PI * 2;
+        const radius = THREE.MathUtils.randFloat(16, 20);
+        const position = {
+          x: THREE.MathUtils.clamp(camera.position.x + Math.sin(angle) * radius, -35, 35),
+          z: THREE.MathUtils.clamp(camera.position.z + Math.cos(angle) * radius, -34, 28.5)
+        };
+        const distance = Math.hypot(position.x - camera.position.x, position.z - camera.position.z);
+        const ground = groundHeightAt(position.x, position.z);
+        const cell = gridIndexAt(position.x, position.z);
+        if (
+          distance > 10 &&
+          !blockedAt(position.x, position.z, .8) &&
+          cell >= 0 &&
+          zombiePathField?.[cell] >= 0 &&
+          canActorOccupy(position.x, position.z, .35, ground, 1.8)
+        ) return position;
+      }
+      return null;
+    }
+
+    function resetZombie(zombie, index) {
+      const position = spawnPosition(index);
+      if (!position) {
+        zombie.visible = false;
+        zombie.userData.active = false;
+        zombie.userData.respawnAt = clock.elapsedTime + 1;
+        return false;
+      }
+      zombie.position.set(position.x, groundHeightAt(position.x, position.z), position.z);
+      zombie.visible = true;
+      zombie.userData.active = true;
+      zombie.userData.health = zombie.userData.maxHealth;
+      zombie.userData.nextDodgeAt = 0;
+      updateZombieHealth(zombie);
+      zombie.userData.nextAttackAt = 0;
+      zombie.userData.attackAction.stop();
+      zombie.userData.walkAction.reset().fadeIn(.2).play();
+      return true;
+    }
+
+    function createZombie(index) {
+      const group = new THREE.Group();
+      const model = cloneSkeleton(zombieSource);
+      model.scale.setScalar(zombieScale);
+      model.position.y = zombieFloorOffset;
+      model.traverse(part => {
+        if (part.isMesh) part.userData.zombie = group;
+      });
+      group.add(model);
+      const hitbox = new THREE.Mesh(
+        new THREE.BoxGeometry(.7, 1.8, .7),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, colorWrite: false, depthWrite: false })
+      );
+      hitbox.position.y = .9;
+      hitbox.userData.zombie = group;
+      group.add(hitbox);
+      scene.add(group);
+
+      const mixer = new THREE.AnimationMixer(model);
+      const walkClip = zombieClips.find(clip => clip.name.toLowerCase() === 'walk') ?? zombieClips[0];
+      const attackClip = zombieClips.find(clip => clip.name.toLowerCase() === 'attack') ?? zombieClips[1];
+      const walkAction = mixer.clipAction(walkClip);
+      const attackAction = mixer.clipAction(attackClip);
+      attackAction.setLoop(THREE.LoopOnce, 1);
+      attackAction.clampWhenFinished = true;
+      mixer.addEventListener('finished', event => {
+        if (event.action === attackAction && group.userData.active) {
+          attackAction.stop();
+          walkAction.reset().fadeIn(.2).play();
+        }
+      });
+      group.userData = {
+        active: true,
+        mixer,
+        walkAction,
+        attackAction,
+        health: 100,
+        maxHealth: 100,
+        nextAttackAt: 0,
+        nextDodgeAt: 0,
+        index
+      };
+      const healthBarBackground = new THREE.Sprite(
+        new THREE.SpriteMaterial({ color: '#181612', depthWrite: false })
+      );
+      healthBarBackground.position.y = 2.08;
+      healthBarBackground.scale.set(.98, .16, 1);
+      healthBarBackground.userData.zombie = group;
+      group.add(healthBarBackground);
+      const healthBarFill = new THREE.Sprite(
+        new THREE.SpriteMaterial({ color: '#71d675', depthWrite: false })
+      );
+      healthBarFill.position.set(0, 2.08, .01);
+      healthBarFill.scale.set(.84, .09, 1);
+      healthBarFill.userData.zombie = group;
+      group.add(healthBarFill);
+      group.userData.healthBarFill = healthBarFill;
+      updateZombieHealth(group);
+      walkAction.play();
+      zombies.push(group);
+      resetZombie(group, index);
+    }
+
+    async function loadZombies() {
+      try {
+        const gltf = await zombieLoader.loadAsync(new URL('./zombie.glb', import.meta.url).href);
+        zombieSource = gltf.scene;
+        zombieClips = gltf.animations;
+        const bounds = new THREE.Box3().setFromObject(zombieSource);
+        const size = bounds.getSize(new THREE.Vector3());
+        zombieScale = 1.8 / size.y;
+        zombieFloorOffset = -bounds.min.y * zombieScale;
+        for (let index = 0; index < 5; index++) createZombie(index);
+        startButton.disabled = false;
+        buttonLabel.textContent = '開始生存';
+      } catch (error) {
+        console.error('無法載入殭屍模型：', error);
+        screenDescription.textContent = '殭屍模型載入失敗。請透過本機網頁伺服器開啟遊戲，並確認 zombie.glb 存在。';
+        buttonLabel.textContent = '模型載入失敗';
+        rangeStatus.textContent = '殭屍模型載入失敗';
+      }
     }
 
     function update(delta, elapsed) {
@@ -804,7 +1957,9 @@
       muzzleFlash.scale.set(flashScale * .9, flashScale * .9, flashScale * 1.5);
 
       if (phase !== 'playing') return;
+      if (fireHeld) shoot();
       remaining = Math.max(0, remaining - delta);
+      const survivedFor = 45 - remaining;
       const seconds = Math.ceil(remaining);
       timerText.textContent = String(seconds).padStart(2, '0');
       timerBox.classList.toggle('urgent', remaining <= 10);
@@ -818,32 +1973,83 @@
       if (keys.has('KeyA')) movement.sub(right);
       if (movement.lengthSq() > 0) {
         movement.normalize().multiplyScalar(5.2 * delta);
-        camera.position.add(movement);
-        camera.position.x = THREE.MathUtils.clamp(camera.position.x, -11.2, 11.2);
-        camera.position.z = THREE.MathUtils.clamp(camera.position.z, -8, 11);
+        const nextX = THREE.MathUtils.clamp(camera.position.x + movement.x, -37, 37);
+        const nextZ = THREE.MathUtils.clamp(camera.position.z + movement.z, -37, 37);
+        const xGround = groundHeightAt(nextX, camera.position.z);
+        if (canActorOccupy(nextX, camera.position.z, .38, xGround, 1.7)) camera.position.x = nextX;
+        const zGround = groundHeightAt(camera.position.x, nextZ);
+        if (canActorOccupy(camera.position.x, nextZ, .38, zGround, 1.7)) camera.position.z = nextZ;
+      }
+      camera.position.y = 1.7 + groundHeightAt(camera.position.x, camera.position.z);
+      updateZombiePathField(elapsed);
+      updateAmmoPickups(elapsed);
+      updateWeaponPickups(elapsed);
+
+      while (survivedFor >= nextWaveAt) {
+        wave++;
+        waveText.textContent = `第 ${wave} 波`;
+        rangeStatus.textContent = '新一波殭屍來襲';
+        for (let index = 0; index < 2; index++) createZombie(zombies.length);
+        nextWaveAt += 12;
       }
 
-      for (const target of targets) {
-        if (target.userData.respawnPending && elapsed >= target.userData.respawnAt) {
-          const x = THREE.MathUtils.randFloat(-8.2, 8.2);
-          const y = THREE.MathUtils.randFloat(1.45, 4.2);
-          target.position.set(x, y, -13.05);
-          target.userData.baseX = x;
-          target.userData.baseY = y;
-          target.userData.respawnPending = false;
-          target.userData.active = true;
-          target.visible = true;
+      for (const zombie of zombies) {
+        zombie.userData.mixer.update(delta);
+        if (!zombie.userData.active) {
+          if (elapsed >= zombie.userData.respawnAt) resetZombie(zombie, zombie.userData.index + wave);
+          continue;
+        }
+
+        const dx = camera.position.x - zombie.position.x;
+        const dz = camera.position.z - zombie.position.z;
+        const horizontalDistance = Math.hypot(dx, dz);
+        const verticalDistance = camera.position.y - (zombie.position.y + .95);
+        const distance = Math.hypot(horizontalDistance, verticalDistance);
+        zombie.rotation.y = Math.atan2(dx, dz);
+        if (distance > 1.55) {
+          const speed = 1.65 + (wave - 1) * .12;
+          if (horizontalDistance > 0) {
+            const cell = gridIndexAt(zombie.position.x, zombie.position.z);
+            const nextCell = cell >= 0 ? zombiePathField?.[cell] : -1;
+            const waypoint = nextCell >= 0 && nextCell !== cell
+              ? gridCellCenter(nextCell)
+              : { x: camera.position.x, z: camera.position.z };
+            const waypointX = waypoint.x - zombie.position.x;
+            const waypointZ = waypoint.z - zombie.position.z;
+            const waypointDistance = Math.hypot(waypointX, waypointZ);
+            if (waypointDistance <= .015) continue;
+            const step = Math.min(speed * delta, waypointDistance);
+            const moveX = waypointX / waypointDistance * step;
+            const moveZ = waypointZ / waypointDistance * step;
+            const nextX = zombie.position.x + moveX;
+            const xGround = groundHeightAt(nextX, zombie.position.z);
+            if (canActorOccupy(nextX, zombie.position.z, .35, xGround, 1.8)) zombie.position.x = nextX;
+            const nextZ = zombie.position.z + moveZ;
+            const zGround = groundHeightAt(zombie.position.x, nextZ);
+            if (canActorOccupy(zombie.position.x, nextZ, .35, zGround, 1.8)) zombie.position.z = nextZ;
+            zombie.position.x = THREE.MathUtils.clamp(zombie.position.x, -38, 38);
+            zombie.position.z = THREE.MathUtils.clamp(zombie.position.z, -38, 38);
+            zombie.position.y = groundHeightAt(zombie.position.x, zombie.position.z);
+          }
+        } else if (elapsed >= zombie.userData.nextAttackAt && elapsed >= nextPlayerDamageAt) {
+          health = Math.max(0, health - 10);
+          updateHealth();
+          showShot('受到攻擊 -10', false);
+          zombie.userData.nextAttackAt = elapsed + 1.15;
+          nextPlayerDamageAt = elapsed + .85;
+          zombie.userData.walkAction.fadeOut(.12);
+          zombie.userData.attackAction.reset().fadeIn(.12).play();
         }
       }
 
-      if (remaining <= 0) finishRun();
+      if (health <= 0 || remaining <= 0) finishRun();
     }
 
     function render() {
       const delta = Math.min(clock.getDelta(), .05);
       const elapsed = clock.elapsedTime;
       update(delta, elapsed);
-      renderer.render(scene, camera);
+      composer.render(delta);
       requestAnimationFrame(render);
     }
 
@@ -852,9 +2058,14 @@
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
+      composer.setSize(window.innerWidth, window.innerHeight);
     });
 
+    [[-32, 18], [-17, 26], [0, 25], [17, 26], [32, 18], [0, -25]]
+      .forEach(([x, z]) => createAmmoPickup(x, z, 12, true));
+    updateAmmo();
     setOverlay('ready');
+    loadZombies();
     render();
   </script>
 </body>
